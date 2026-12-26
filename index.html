@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ללמוד עם AI, מההתחלה</title><meta name="description" content="קורס פשוט בעברית למתחילים: איך ללמוד בעזרת AI, עם צילומי מסך, סימולטור והסברים ברורים."><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="index.css"></head>
+<body class="home">
+<header class="hero"><div class="in">
+ <div class="say"><h1>ללמוד עם AI, צעד אחרי צעד</h1>
+ <p>קורס למתחילים. נלמד איך להפוך כלי AI למורה פרטי: שמסביר לאט, שואל שאלות ובודק שהבנתם.</p>
+ <a class="btn go" id="go"></a><p class="prog" id="prog"></p></div>
+ <nav class="signal" id="signal" aria-label="מפת השיעורים"></nav>
+</div></header>
+<section class="how"><ol><li><b>רואים</b> צילומי מסך עם סימונים</li><li><b>מתרגלים</b> בסימולטור, בלי לחשוש</li><li><b>עושים</b> לבד, בכלי האמיתי</li><li><b>בודקים</b> מה זכרנו</li></ol></section>
+<main><div id="list"></div>
+<p class="note">הקורס אינו מטעם Google, OpenAI, Perplexity או Anthropic.</p>
+<footer class="credit">פותח על ידי הדר בן שוע, למידה במרחב הדיגיטלי</footer></main>
+<script src="course.js"></script>
+<script>{
+const $ = i => document.getElementById(i), { parts, READY, lessons, file } = COURSE;
+let s = {}; try { s = JSON.parse(localStorage.getItem('learnWithAI.v1')) || {}; } catch {}
+const st = n => { const m = s[file(n)]; return m && m.done ? 'done' : m && m.at ? 'mid' : ''; };
+const all = lessons.map((_, i) => i + 1).filter(n => n <= READY), done = all.filter(n => st(n) === 'done').length;
+const next = all.find(n => st(n) !== 'done');
+$('go').href = file(next || 1) + '.html';
+$('go').textContent = !next ? 'חזרה לשיעור 1' : `${st(next) ? 'להמשיך' : 'להתחיל'} בשיעור ${next}: ${lessons[next - 1][0]}`;
+$('prog').textContent = done ? `סיימתם ${done} מתוך ${lessons.length} שיעורים` : `${lessons.length} שיעורים קצרים, בקצב שלכם`;
+/* האותות: כל קשת היא חלק בקורס, כל נקודה היא שיעור. הלוגו הוא המקור. */
+const R = [190, 250, 310, 370, 430], W = 920, H = 470; let n = 0, dots = '', arcs = '';
+parts.forEach(([p, ls], i) => {
+  const r = R[i]; arcs += `<path d="M${W / 2 - r} ${H}A${r} ${r} 0 0 1 ${W / 2 + r} ${H}"/>`;
+  ls.forEach(([t], j) => { n++;
+    const a = (ls.length === 1 ? (i ? 62 : 90) : ls.length === 2 ? [40, 118][j] : 22 + j * 136 / (ls.length - 1)) * Math.PI / 180;
+    const at = `style="left:${(W / 2 + r * Math.cos(a)) / W * 100}%;top:${(H - r * Math.sin(a)) / H * 100}%"`;
+    dots += n <= READY ? `<a class="dot-l ${st(n)}" ${at} href="${file(n)}.html" aria-label="שיעור ${n}: ${t}" data-t="שיעור ${n}: ${t}">${n}</a>` : `<span class="dot-l soon" ${at} data-t="שיעור ${n}: ${t}. בקרוב">${n}</span>`; });
+});
+$('signal').innerHTML = `<svg viewBox="0 0 ${W} ${H}" aria-hidden="true">${arcs}<path class="disc" d="M${W / 2 - 188} ${H}A188 188 0 0 1 ${W / 2 + 188} ${H}Z"/></svg>${dots}<div class="core"><img src="img/logo.png" width="424" height="126" alt="Hadar Ben Shoa, מעצבים במרחב הדיגיטלי"></div><p class="cap" aria-hidden="true"></p>`;
+const cap = document.querySelector('.cap'), hint = 'כל מספר הוא שיעור'; cap.textContent = hint;
+for (const e of ['mouseover', 'focusin']) $('signal').addEventListener(e, x => { cap.textContent = x.target.dataset.t || hint; });
+n = 0;
+$('list').innerHTML = parts.map(([p, ls, was]) => `<section class="group"><h2><bdi>${p}</bdi>${was ? `<small>${was}</small>` : ''}</h2><ol>` + ls.map(([t, d]) => { n++; const k = st(n), h = `<span class="num">${n}</span><span><b>${t}</b><small>${d}</small></span><span class="state">${n > READY ? 'בקרוב' : k === 'done' ? '✓ חזרה לשיעור' : k ? 'המשך' : 'התחלה'}</span>`; return `<li>${n > READY ? `<div class="row off">${h}</div>` : `<a class="row ${k}" href="${file(n)}.html">${h}</a>`}</li>`; }).join('') + '</ol></section>').join('');
+}</script></body></html>
