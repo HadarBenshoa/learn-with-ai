@@ -12,11 +12,22 @@ let at = Math.min(mine.at, screens.length - 1);
 const li = a => a.map(t => `<li>${t}</li>`).join(''), pct = (v, t) => (v / t * 100).toFixed(2) + '%';
 const CREDIT = '<footer class="credit">פותח על ידי הדר בן שוע, למידה במרחב הדיגיטלי</footer>';
 
-function shot(s) {
+function shot(s, still) {
+  if (s.live && !still) return '<div id="live"></div>';
   if (s.art) return `<div>${s.art}</div>`;
   const marks = s.marks.map(m => `<span class="mark ${m.kind || ''} ${m.pos || ''}" style="left:${pct(m.x, s.w)};top:${pct(m.y, s.h)};width:${pct(m.w, s.w)};height:${pct(m.h, s.h)}"><b>${m.n}</b></span>`).join('');
   const legend = s.marks.map(m => `<li><span class="dot ${m.kind || ''}">${m.n}</span>${m.label}</li>`).join('');
   return `<figure class="shot"><div class="scroll" dir="ltr"><div class="frame"${s.max ? ` style="max-width:${s.max}px;margin:auto"` : ''}><img src="img/${id}/${s.img}.png" width="${s.w}" height="${s.h}" alt="${s.alt.replace(/"/g, '&quot;')}">${marks}</div></div><button class="btn zoom">הגדלת התמונה</button><ul class="legend">${legend}</ul></figure>`;
+}
+/* מסך חי, ומעבר לתמונה הרגילה ובחזרה (live.js) */
+function live(s) {
+  const root = $('#live'); if (!root) return;
+  const still = el => {
+    el.innerHTML = '<button class="btn again">להדגמה החיה</button>' + shot(s, true); tidy();
+    el.firstElementChild.onclick = () => { LIVE.mount(el, s, id, still); el.querySelector('.start').focus({ preventScroll: true }); };
+    el.firstElementChild.focus({ preventScroll: true });
+  };
+  LIVE.mount(root, s, id, still);
 }
 const body = {
   intro: s => s.html + '<p class="box touch"><b>לומדים בטלפון או בטאבלט?</b> הצילומים צולמו במחשב. אצלכם כפתורים יכולים להופיע במקום אחר.</p>',
@@ -44,7 +55,8 @@ function show(n, focus = true) {
   $('#prev').disabled = !n; $('#next').hidden = n === screens.length - 1;
   if (s.type === 'builder') compose();
   if (s.type === 'sim') makeSim($('#sim'), SIMS[L.number], () => { mine.sim = true; save(); });
-  tidy(); scrollTo(0, 0); if (focus) $('h1').focus({ preventScroll: true });
+  if (window.LIVE) LIVE.stop();
+  live(s); tidy(); scrollTo(0, 0); if (focus) $('h1').focus({ preventScroll: true });
 }
 /* מספרי הסימון: אם מספר נחתך בקצה התמונה או עולה על מספר אחר (מסך צר), מוצאים לו צד אחר */
 function tidy() {
