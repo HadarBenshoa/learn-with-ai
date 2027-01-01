@@ -8,7 +8,8 @@ const screens = [{ type: 'intro', ...L.intro }, ...L.steps.map(s => ({ type: 'st
   ...(window.SIMS && SIMS[L.number] ? [{ type: 'sim', title: 'מתרגלים בסימולטור' }] : []),
   { type: 'practice', ...L.practice }, { type: 'quiz', title: 'בודקים מה זכרנו' }];
 const $ = s => document.querySelector(s), main = $('main');
-let at = Math.min(mine.at, screens.length - 1);
+let at = location.hash === '#quiz' ? screens.length - 1 : Math.min(mine.at, screens.length - 1);
+const SCORES = 'learnWithAI.scores', IDS = COURSE.lessons.map((_, i) => i + 1);
 const li = a => a.map(t => `<li>${t}</li>`).join(''), pct = (v, t) => (v / t * 100).toFixed(2) + '%';
 const CREDIT = '<footer class="credit">פותח על ידי הדר בן שוע, למידה במרחב הדיגיטלי</footer>';
 
@@ -40,7 +41,7 @@ const body = {
 };
 function nextLesson() {
   const n = L.number + 1, next = COURSE.lessons[n - 1], back = '<a class="btn" href="index.html">כל השיעורים</a>';
-  if (!next) return '<div class="onward"><a class="btn main" href="index.html">חזרה לדף הקורס</a></div>';
+  if (!next) return '<div class="onward"><a class="btn main" href="certificate.html">לתעודת הסיום</a><a class="btn" href="index.html">חזרה לדף הקורס</a></div>';
   return `<div class="onward">${n <= COURSE.READY ? `<a class="btn main" href="${COURSE.file(n)}.html">מעבר לשיעור הבא: ${next[0]}</a>` : `<p class="note">השיעור הבא: ${next[0]}. בקרוב.</p>`}${back}</div>`;
 }
 function compose() {
@@ -96,15 +97,18 @@ main.addEventListener('click', e => {
     tidy(); sc.scrollLeft = big ? sc.scrollWidth : 0;
     return;
   }
+  if (e.target.id === 'redo') return show(at);
   const o = e.target.closest('.opt'); if (!o) return;
   const f = o.closest('fieldset'), q = L.quiz[f.dataset.q], ok = +o.dataset.o === q.a;
   f.querySelectorAll('.opt').forEach(b => b.classList.remove('no'));
   o.classList.add(ok ? 'ok' : 'no');
   f.querySelector('.fb').innerHTML = ok ? `<b>נכון!</b> ${q.why}` : '<b>עוד לא.</b> נסו תשובה אחרת.';
+  f.dataset.tries = +(f.dataset.tries || 0) + 1;
   if (ok) { f.dataset.ok = 1; f.querySelectorAll('.opt').forEach(b => b.disabled = true); }
   if (main.querySelectorAll('[data-ok]').length === L.quiz.length) {
     mine.done = true; save();
-    $('#end').innerHTML = '<h2>כל הכבוד, סיימתם את השיעור!</h2><p>' + L.done + '</p>';
+    const now = CERT.percent([...main.querySelectorAll('[data-ok]')].map(x => CERT.points(+x.dataset.tries))), best = CERT.put(SCORES, IDS, L.number, now);
+    $('#end').innerHTML = '<h2>כל הכבוד, סיימתם את השיעור!</h2><p>' + L.done + '</p>' + `<p><b>הציון בשאלות: ${now}.</b> ${now < CERT.PASS ? 'אפשר לענות שוב מיד, כמה פעמים שתרצו.' : 'הציון נשמר לתעודת הסיום.'}${best > now ? ` לתעודה נחשב הציון הגבוה שלכם, ${best}.` : ''}</p>${now < CERT.PASS ? '<p><button class="btn" id="redo">לענות שוב על השאלות</button></p>' : ''}`;
   }
 });
 main.addEventListener('input', e => { if (e.target.id.startsWith('f-')) compose(); });
